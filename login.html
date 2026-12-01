@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — CRM Nature Brique Construction</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page-login">
+  <div class="carte-login">
+    <div class="logo">Nature Brique<br>Construction<small>CRM — Maisons écologiques</small></div>
+    <h1>Connexion à votre espace</h1>
+    <form id="form-login" novalidate>
+      <div class="champ">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" type="email" autocomplete="username" required>
+      </div>
+      <div class="champ">
+        <label for="mdp">Mot de passe</label>
+        <input id="mdp" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="erreur" id="erreur"></div>
+      <button class="btn" type="submit" id="btn">Se connecter</button>
+    </form>
+    <p style="margin-top:16px;font-size:13px;text-align:center">
+      <a href="#" id="oubli">Mot de passe oublié ?</a>
+    </p>
+  </div>
+
+  <script type="module">
+    import { auth, connexion, lireProfil } from "./firebase-config.js";
+    import { onAuthStateChanged, sendPasswordResetEmail }
+      from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+
+    const form = document.getElementById("form-login");
+    const err = document.getElementById("erreur");
+    const btn = document.getElementById("btn");
+
+    // Déjà connecté et actif → tableau de bord
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const p = await lireProfil(user.uid).catch(() => null);
+        if (p && p.actif === true) window.location.href = "index.html";
+      }
+    });
+
+    const messages = {
+      "auth/invalid-credential": "E-mail ou mot de passe incorrect.",
+      "auth/wrong-password": "E-mail ou mot de passe incorrect.",
+      "auth/user-not-found": "E-mail ou mot de passe incorrect.",
+      "auth/invalid-email": "Adresse e-mail invalide.",
+      "auth/too-many-requests": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "auth/network-request-failed": "Pas de connexion Internet.",
+      "auth/unauthorized-domain": "Ce site n'est pas autorisé dans Firebase (Domaines autorisés).",
+      "permission-denied": "Profil introuvable ou règles Firestore non publiées."
+    };
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      btn.disabled = true; btn.textContent = "Connexion…";
+      try {
+        await connexion(document.getElementById("email").value.trim(),
+                        document.getElementById("mdp").value);
+        window.location.href = "index.html";
+      } catch (ex) {
+        err.textContent = messages[ex.code] || ex.message;
+        btn.disabled = false; btn.textContent = "Se connecter";
+      }
+    });
+
+    document.getElementById("oubli").addEventListener("click", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      if (!email) { err.textContent = "Saisissez d'abord votre adresse e-mail."; return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        err.style.color = "var(--vert)";
+        err.textContent = "Un e-mail de réinitialisation a été envoyé.";
+      } catch (ex) {
+        err.textContent = messages[ex.code] || ex.message;
+      }
+    });
+  </script>
+</body>
+</html>

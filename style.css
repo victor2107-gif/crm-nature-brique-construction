@@ -1,0 +1,139 @@
+/* CRM Nature Brique Construction — feuille de style commune */
+:root {
+  --terre: #b5532a;
+  --terre-fonce: #8a3c1c;
+  --terre-clair: #f6e7df;
+  --vert: #4f6b3a;
+  --encre: #2b2622;
+  --gris: #6f6862;
+  --ligne: #e6dfd9;
+  --fond: #faf7f4;
+  --blanc: #ffffff;
+  --rouge: #b42318;
+  --rayon: 10px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--encre);
+  background: var(--fond);
+  font-size: 15px;
+}
+a { color: var(--terre); }
+button, input, select, textarea { font: inherit; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  border: 1px solid var(--terre);
+  background: var(--terre);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn:hover { background: var(--terre-fonce); }
+.btn.secondaire { background: #fff; color: var(--terre); }
+.btn.secondaire:hover { background: var(--terre-clair); }
+.btn.danger { background: #fff; color: var(--rouge); border-color: var(--rouge); }
+.btn.petit { padding: 5px 10px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Formulaires ---------- */
+label { display: block; font-size: 13px; color: var(--gris); margin-bottom: 4px; font-weight: 600; }
+input, select, textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--ligne);
+  border-radius: 8px;
+  background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--terre-clair); border-color: var(--terre); }
+.champ { margin-bottom: 14px; }
+.grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.erreur { color: var(--rouge); font-size: 14px; min-height: 20px; margin: 8px 0; }
+
+/* ---------- Connexion ---------- */
+.page-login {
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--terre-clair), var(--fond));
+}
+.carte-login {
+  background: #fff; width: 100%; max-width: 380px;
+  padding: 34px 30px; border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(80, 40, 20, .12);
+}
+.logo { font-weight: 800; font-size: 22px; color: var(--terre); line-height: 1.15; }
+.logo small { display: block; font-size: 12px; color: var(--vert); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.carte-login h1 { font-size: 17px; margin: 22px 0 18px; font-weight: 600; }
+.carte-login .btn { width: 100%; padding: 11px; }
+
+/* ---------- Application ---------- */
+.app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+.menu {
+  background: var(--encre); color: #eee;
+  padding: 22px 14px; display: flex; flex-direction: column;
+}
+.menu .logo { color: #fff; margin: 0 8px 26px; font-size: 19px; }
+.menu .logo small { color: #c9b8a8; }
+.menu a {
+  display: flex; align-items: center; gap: 10px;
+  color: #ddd; text-decoration: none;
+  padding: 10px 12px; border-radius: 8px; margin-bottom: 2px;
+}
+.menu a:hover { background: rgba(255,255,255,.07); }
+.menu a.actif { background: var(--terre); color: #fff; }
+.menu a .bientot { margin-left: auto; font-size: 10px; background: rgba(255,255,255,.12); padding: 2px 6px; border-radius: 10px; }
+.menu .bas { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding-top: 14px; font-size: 13px; }
+.menu .bas .qui { color: #fff; font-weight: 600; margin: 0 8px 2px; }
+.menu .bas .role { color: #c9b8a8; margin: 0 8px 10px; }
+.menu .bas button { width: 100%; background: transparent; color: #ddd; border: 1px solid rgba(255,255,255,.2); padding: 8px; border-radius: 8px; cursor: pointer; }
+
+.contenu { padding: 28px 34px; overflow-x: auto; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+.entete h1 { margin: 0; font-size: 24px; }
+.sous-titre { color: var(--gris); margin: 4px 0 0; }
+
+/* Tuiles de chiffres */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 26px; }
+.tuile { background: #fff; border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 16px 18px; }
+.tuile .libelle { color: var(--gris); font-size: 13px; }
+.tuile .valeur { font-size: 28px; font-weight: 700; margin-top: 6px; }
+.tuile .note { font-size: 12px; color: var(--gris); margin-top: 2px; }
+
+.panneau { background: #fff; border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 18px 20px; margin-bottom: 20px; }
+.panneau h2 { font-size: 16px; margin: 0 0 12px; }
+
+/* Tableaux */
+.barre-outils { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.barre-outils input, .barre-outils select { max-width: 280px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--ligne); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--gris); background: #fcfaf8; }
+tr:hover td { background: #fdf9f6; }
+td .actions { display: flex; gap: 6px; justify-content: flex-end; }
+.vide { text-align: center; color: var(--gris); padding: 30px; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--terre-clair); color: var(--terre-fonce); font-weight: 600; }
+.badge.vert { background: #e6efdf; color: var(--vert); }
+
+/* Fenêtre (modale) */
+.voile { position: fixed; inset: 0; background: rgba(30, 20, 15, .45); display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 50; }
+.voile.ouvert { display: flex; }
+.fenetre { background: #fff; border-radius: 14px; width: 100%; max-width: 620px; padding: 24px 26px; }
+.fenetre h2 { margin: 0 0 18px; font-size: 19px; }
+.fenetre .pied { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+
+.toast { position: fixed; bottom: 22px; right: 22px; background: var(--encre); color: #fff; padding: 12px 18px; border-radius: 10px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 60; }
+.toast.visible { opacity: 1; }
+
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; }
+  .menu { flex-direction: row; flex-wrap: wrap; padding: 10px; }
+  .menu .logo { width: 100%; margin-bottom: 8px; }
+  .menu .bas { width: 100%; margin-top: 8px; }
+  .contenu { padding: 18px; }
+  .grille2 { grid-template-columns: 1fr; }
+  .masque-mobile { display: none; }
+}

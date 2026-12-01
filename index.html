@@ -1,18 +1,296 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CRM Nature Brique Construction</title>
-  <link rel="icon" href="assets/icone.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
-    <div class="boot">Chargement…</div>
+<div class="app" id="app" style="visibility:hidden">
+
+  <!-- ===== Menu ===== -->
+  <nav class="menu">
+    <div class="logo">Nature Brique<br>Construction<small>CRM</small></div>
+    <a href="#tableau" data-vue="tableau" class="actif">📊 Tableau de bord</a>
+    <a href="#clients" data-vue="clients">👥 Clients</a>
+    <a href="#" class="desactive">🎯 Prospects <span class="bientot">bientôt</span></a>
+    <a href="#" class="desactive">📝 Devis <span class="bientot">bientôt</span></a>
+    <a href="#" class="desactive">📐 DQE <span class="bientot">bientôt</span></a>
+    <a href="#" class="desactive">💰 Factures <span class="bientot">bientôt</span></a>
+    <a href="#" class="desactive">🏗️ Chantiers <span class="bientot">bientôt</span></a>
+    <div class="bas">
+      <div class="qui" id="qui">…</div>
+      <div class="role" id="role"></div>
+      <button id="btn-deco">Se déconnecter</button>
+    </div>
+  </nav>
+
+  <main class="contenu">
+
+    <!-- ===== Tableau de bord ===== -->
+    <section id="vue-tableau">
+      <div class="entete">
+        <div>
+          <h1>Tableau de bord</h1>
+          <p class="sous-titre" id="bonjour"></p>
+        </div>
+        <button class="btn" data-action="nouveau-client">+ Nouveau client</button>
+      </div>
+      <div class="tuiles">
+        <div class="tuile"><div class="libelle">Clients</div><div class="valeur" id="t-clients">–</div><div class="note">au total</div></div>
+        <div class="tuile"><div class="libelle">Nouveaux ce mois-ci</div><div class="valeur" id="t-mois">–</div><div class="note">clients créés</div></div>
+        <div class="tuile"><div class="libelle">Particuliers</div><div class="valeur" id="t-part">–</div><div class="note">clients</div></div>
+        <div class="tuile"><div class="libelle">Entreprises / institutions</div><div class="valeur" id="t-ent">–</div><div class="note">clients</div></div>
+      </div>
+      <div class="panneau">
+        <h2>Derniers clients ajoutés</h2>
+        <table>
+          <thead><tr><th>Nom</th><th class="masque-mobile">Ville</th><th>Téléphone</th><th class="masque-mobile">Ajouté le</th></tr></thead>
+          <tbody id="derniers"><tr><td colspan="4" class="vide">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== Clients ===== -->
+    <section id="vue-clients" hidden>
+      <div class="entete">
+        <div>
+          <h1>Clients</h1>
+          <p class="sous-titre" id="nb-clients"></p>
+        </div>
+        <button class="btn" data-action="nouveau-client">+ Nouveau client</button>
+      </div>
+      <div class="barre-outils">
+        <input id="recherche" type="search" placeholder="Rechercher (nom, téléphone, ville, e-mail)…">
+        <select id="filtre-type">
+          <option value="">Tous les types</option>
+          <option>Particulier</option>
+          <option>Entreprise</option>
+          <option>Institution / ONG</option>
+          <option>Administration</option>
+        </select>
+      </div>
+      <div class="panneau" style="padding:0;overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Client</th><th>Type</th><th>Téléphone</th>
+              <th class="masque-mobile">E-mail</th><th class="masque-mobile">Ville</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="liste-clients"><tr><td colspan="6" class="vide">Chargement…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ===== Fenêtre client ===== -->
+<div class="voile" id="voile-client">
+  <div class="fenetre">
+    <h2 id="titre-fenetre">Nouveau client</h2>
+    <form id="form-client">
+      <div class="grille2">
+        <div class="champ"><label>Type de client *</label>
+          <select name="type" required>
+            <option>Particulier</option><option>Entreprise</option>
+            <option>Institution / ONG</option><option>Administration</option>
+          </select>
+        </div>
+        <div class="champ"><label>Nom / Raison sociale *</label><input name="nom" required></div>
+        <div class="champ"><label>Personne à contacter</label><input name="contact"></div>
+        <div class="champ"><label>Fonction</label><input name="fonction"></div>
+        <div class="champ"><label>Téléphone *</label><input name="telephone" type="tel" placeholder="+229 01 …" required></div>
+        <div class="champ"><label>Téléphone 2 / WhatsApp</label><input name="telephone2" type="tel"></div>
+        <div class="champ"><label>E-mail</label><input name="email" type="email"></div>
+        <div class="champ"><label>Ville / Commune</label><input name="ville"></div>
+        <div class="champ"><label>Adresse / Quartier</label><input name="adresse"></div>
+        <div class="champ"><label>IFU (si entreprise)</label><input name="ifu"></div>
+        <div class="champ"><label>RCCM (si entreprise)</label><input name="rccm"></div>
+        <div class="champ"><label>Source du contact</label>
+          <select name="source">
+            <option value="">—</option><option>Recommandation</option><option>Nature Brique</option>
+            <option>Facebook / Instagram</option><option>Site web</option><option>Salon / événement</option>
+            <option>Appel d'offres</option><option>Autre</option>
+          </select>
+        </div>
+      </div>
+      <div class="champ"><label>Notes</label><textarea name="notes" rows="3"></textarea></div>
+      <div class="erreur" id="erreur-client"></div>
+      <div class="pied">
+        <button type="button" class="btn secondaire" id="btn-annuler">Annuler</button>
+        <button type="submit" class="btn" id="btn-enregistrer">Enregistrer</button>
+      </div>
+    </form>
   </div>
-  <script type="module" src="js/app.js"></script>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { db, deconnexion, protegerPage } from "./firebase-config.js";
+  import {
+    collection, addDoc, updateDoc, deleteDoc, doc,
+    onSnapshot, query, orderBy, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+  let profil = null;
+  let clients = [];
+  let enEdition = null; // id du client modifié, ou null pour un nouveau
+
+  const $ = (id) => document.getElementById(id);
+  const echap = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const dateFr = (ts) => ts?.toDate ? ts.toDate().toLocaleDateString("fr-FR") : "—";
+  const peutEcrire = () => ["admin", "commercial"].includes(profil?.role);
+  const estAdmin = () => profil?.role === "admin";
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("visible");
+    setTimeout(() => t.classList.remove("visible"), 2500);
+  }
+
+  // ---------- Démarrage : page protégée ----------
+  protegerPage((p) => {
+    profil = p;
+    $("qui").textContent = p.nom || p.email;
+    $("role").textContent = { admin: "Administrateur", commercial: "Commercial", lecture: "Lecture seule" }[p.role] || p.role;
+    $("bonjour").textContent = `Bonjour ${(p.nom || "").split(" ")[1] || p.nom || ""}, voici l'activité du CRM.`;
+    document.querySelectorAll('[data-action="nouveau-client"]').forEach(b => b.hidden = !peutEcrire());
+    $("app").style.visibility = "visible";
+    ecouterClients();
+    afficherVue(location.hash.replace("#", "") || "tableau");
+  });
+
+  $("btn-deco").onclick = async () => { await deconnexion(); location.href = "login.html"; };
+
+  // ---------- Navigation ----------
+  function afficherVue(vue) {
+    if (!["tableau", "clients"].includes(vue)) vue = "tableau";
+    $("vue-tableau").hidden = vue !== "tableau";
+    $("vue-clients").hidden = vue !== "clients";
+    document.querySelectorAll(".menu a[data-vue]").forEach(a =>
+      a.classList.toggle("actif", a.dataset.vue === vue));
+  }
+  window.addEventListener("hashchange", () => afficherVue(location.hash.replace("#", "")));
+  document.querySelectorAll(".menu a.desactive").forEach(a =>
+    a.addEventListener("click", e => { e.preventDefault(); toast("Module en cours de construction."); }));
+
+  // ---------- Lecture en temps réel ----------
+  function ecouterClients() {
+    const q = query(collection(db, "clients"), orderBy("creeLe", "desc"));
+    onSnapshot(q, (snap) => {
+      clients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      rendreTableau();
+      rendreClients();
+    }, (e) => {
+      $("liste-clients").innerHTML = `<tr><td colspan="6" class="vide">Erreur : ${echap(e.message)}</td></tr>`;
+      $("derniers").innerHTML = `<tr><td colspan="4" class="vide">Erreur : ${echap(e.message)}</td></tr>`;
+    });
+  }
+
+  function rendreTableau() {
+    const maintenant = new Date();
+    const ceMois = clients.filter(c => {
+      const d = c.creeLe?.toDate?.();
+      return d && d.getMonth() === maintenant.getMonth() && d.getFullYear() === maintenant.getFullYear();
+    }).length;
+    $("t-clients").textContent = clients.length;
+    $("t-mois").textContent = ceMois;
+    $("t-part").textContent = clients.filter(c => c.type === "Particulier").length;
+    $("t-ent").textContent = clients.filter(c => c.type && c.type !== "Particulier").length;
+
+    const derniers = clients.slice(0, 6);
+    $("derniers").innerHTML = derniers.length ? derniers.map(c => `
+      <tr><td><strong>${echap(c.nom)}</strong></td>
+      <td class="masque-mobile">${echap(c.ville) || "—"}</td>
+      <td>${echap(c.telephone)}</td>
+      <td class="masque-mobile">${dateFr(c.creeLe)}</td></tr>`).join("")
+      : `<tr><td colspan="4" class="vide">Aucun client pour l'instant.</td></tr>`;
+  }
+
+  function rendreClients() {
+    const txt = $("recherche").value.trim().toLowerCase();
+    const type = $("filtre-type").value;
+    const liste = clients.filter(c => {
+      if (type && c.type !== type) return false;
+      if (!txt) return true;
+      return [c.nom, c.contact, c.telephone, c.telephone2, c.email, c.ville]
+        .some(v => String(v || "").toLowerCase().includes(txt));
+    });
+    $("nb-clients").textContent = `${liste.length} client(s) affiché(s) sur ${clients.length}`;
+    $("liste-clients").innerHTML = liste.length ? liste.map(c => `
+      <tr>
+        <td><strong>${echap(c.nom)}</strong>${c.contact ? `<br><small style="color:var(--gris)">${echap(c.contact)}</small>` : ""}</td>
+        <td><span class="badge ${c.type === "Particulier" ? "vert" : ""}">${echap(c.type)}</span></td>
+        <td>${echap(c.telephone)}</td>
+        <td class="masque-mobile">${echap(c.email) || "—"}</td>
+        <td class="masque-mobile">${echap(c.ville) || "—"}</td>
+        <td><div class="actions">
+          <button class="btn secondaire petit" data-modifier="${c.id}">${peutEcrire() ? "Modifier" : "Voir"}</button>
+          ${estAdmin() ? `<button class="btn danger petit" data-supprimer="${c.id}">Supprimer</button>` : ""}
+        </div></td>
+      </tr>`).join("")
+      : `<tr><td colspan="6" class="vide">${clients.length ? "Aucun client ne correspond à la recherche." : "Aucun client pour l'instant. Cliquez sur « + Nouveau client »."}</td></tr>`;
+  }
+  $("recherche").addEventListener("input", rendreClients);
+  $("filtre-type").addEventListener("change", rendreClients);
+
+  // ---------- Fenêtre ajout / modification ----------
+  const form = $("form-client");
+  function ouvrirFenetre(client = null) {
+    enEdition = client?.id || null;
+    form.reset();
+    $("erreur-client").textContent = "";
+    $("titre-fenetre").textContent = client ? (peutEcrire() ? "Modifier le client" : "Fiche client") : "Nouveau client";
+    if (client) for (const el of form.elements) if (el.name && client[el.name] != null) el.value = client[el.name];
+    for (const el of form.elements) if (el.name) el.disabled = !peutEcrire();
+    $("btn-enregistrer").hidden = !peutEcrire();
+    $("voile-client").classList.add("ouvert");
+    form.elements.nom.focus();
+  }
+  const fermerFenetre = () => $("voile-client").classList.remove("ouvert");
+  $("btn-annuler").onclick = fermerFenetre;
+  $("voile-client").addEventListener("click", e => { if (e.target.id === "voile-client") fermerFenetre(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") fermerFenetre(); });
+  document.querySelectorAll('[data-action="nouveau-client"]').forEach(b => b.onclick = () => ouvrirFenetre());
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    for (const k in data) data[k] = data[k].trim();
+    if (!data.nom || !data.telephone) { $("erreur-client").textContent = "Le nom et le téléphone sont obligatoires."; return; }
+    $("btn-enregistrer").disabled = true;
+    try {
+      if (enEdition) {
+        await updateDoc(doc(db, "clients", enEdition), { ...data, modifieLe: serverTimestamp(), modifiePar: profil.email });
+        toast("Client modifié.");
+      } else {
+        await addDoc(collection(db, "clients"), { ...data, creeLe: serverTimestamp(), creePar: profil.email });
+        toast("Client ajouté.");
+      }
+      fermerFenetre();
+    } catch (ex) {
+      $("erreur-client").textContent = ex.code === "permission-denied"
+        ? "Vous n'avez pas le droit d'effectuer cette action." : ex.message;
+    } finally {
+      $("btn-enregistrer").disabled = false;
+    }
+  });
+
+  // ---------- Boutons des lignes ----------
+  $("liste-clients").addEventListener("click", async (e) => {
+    const idMod = e.target.dataset.modifier;
+    const idSup = e.target.dataset.supprimer;
+    if (idMod) ouvrirFenetre(clients.find(c => c.id === idMod));
+    if (idSup) {
+      const c = clients.find(x => x.id === idSup);
+      if (!confirm(`Supprimer définitivement le client « ${c?.nom} » ?`)) return;
+      try { await deleteDoc(doc(db, "clients", idSup)); toast("Client supprimé."); }
+      catch (ex) { toast("Suppression refusée : " + ex.message); }
+    }
+  });
+</script>
 </body>
 </html>
