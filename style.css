@@ -137,3 +137,43 @@ td .actions { display: flex; gap: 6px; justify-content: flex-end; }
   .grille2 { grid-template-columns: 1fr; }
   .masque-mobile { display: none; }
 }
+
+/* ===== Ajouts : DQE, devis, paramètres ===== */
+.grille3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; }
+.boutons { display: flex; gap: 8px; flex-wrap: wrap; }
+.aide { color: var(--gris); font-size: 13px; margin: -10px 0 14px; }
+.tuile .valeur.petit { font-size: 20px; margin-top: 12px; }
+.badge.gris { background: #eeeae6; color: #5c554f; }
+.badge.bleu { background: #e2ecf7; color: #1f4f82; }
+.badge.rouge { background: #fbe4e2; color: var(--rouge); }
+
+.lot { padding: 14px 16px; }
+.lot-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.lot-num { background: var(--terre); color: #fff; font-weight: 700; padding: 6px 10px; border-radius: 8px; white-space: nowrap; font-size: 13px; }
+.lot-nom { font-weight: 700; }
+.lot-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 10px; flex-wrap: wrap; }
+.table-lignes th, .table-lignes td { padding: 5px 6px; }
+.table-lignes input, .table-lignes select { padding: 6px 8px; font-size: 14px; }
+.table-lignes td.num { color: var(--gris); font-size: 13px; padding-top: 12px; }
+.table-lignes td.montant { text-align: right; font-weight: 600; white-space: nowrap; padding-top: 12px; }
+.btn-x { border: 0; background: transparent; color: var(--gris); cursor: pointer; font-size: 15px; padding: 6px; border-radius: 6px; }
+.btn-x:hover { background: #fbe4e2; color: var(--rouge); }
+
+.totaux { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.taxes { display: flex; flex-direction: column; gap: 10px; }
+label.case { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--encre); margin: 0; }
+label.case input[type=checkbox] { width: auto; }
+label.case input[type=number] { width: 80px; padding: 5px 8px; }
+.table-totaux { width: auto; min-width: 320px; }
+.table-totaux td { border: 0; padding: 6px 10px; }
+.table-totaux td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+.table-totaux tr.grand td { background: var(--terre); color: #fff; font-size: 17px; font-weight: 800; }
+.table-totaux tr:hover td { background: transparent; }
+.table-totaux tr.grand:hover td { background: var(--terre); }
+.en-lettres { text-align: right; color: var(--gris); font-style: italic; margin: -10px 4px 20px; }
+
+@media (max-width: 800px) {
+  .grille3 { grid-template-columns: 1fr; }
+  .grille3 .champ { grid-column: auto !important; }
+  .lot-tete { flex-wrap: wrap; }
+}
