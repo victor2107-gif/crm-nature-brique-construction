@@ -177,3 +177,27 @@ label.case input[type=number] { width: 80px; padding: 5px 8px; }
   .grille3 .champ { grid-column: auto !important; }
   .lot-tete { flex-wrap: wrap; }
 }
+
+/* ===== Ajouts : sous-détails des prix, cahier des détails, matériaux ===== */
+label.case input[type=radio] { width: auto; }
+label.case { margin-bottom: 6px; }
+.outils-dqe { align-items: center; }
+details.ouvrage { border: 1px solid var(--ligne); border-radius: 8px; margin-bottom: 8px; background: #fff; }
+details.ouvrage[open] { border-color: var(--terre); box-shadow: 0 2px 10px rgba(80, 40, 20, .06); }
+details.ouvrage summary { cursor: pointer; padding: 10px 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; list-style: none; }
+details.ouvrage summary::-webkit-details-marker { display: none; }
+details.ouvrage summary::before { content: "▸"; color: var(--terre); margin-right: 4px; }
+details.ouvrage[open] summary::before { content: "▾"; }
+details.ouvrage summary .nom-ouvrage { font-weight: 600; flex: 1; }
+details.ouvrage summary .chiffres { color: var(--gris); font-size: 13px; white-space: nowrap; }
+details.ouvrage > :not(summary) { margin-left: 14px; margin-right: 14px; }
+details.ouvrage .lot-pied { padding-bottom: 12px; }
+.grille-ouvrage { display: grid; grid-template-columns: 2fr 1fr 1fr 1.3fr 1.3fr; gap: 0 12px; padding-top: 6px; }
+.table-lignes td.lot-titre { background: var(--terre-clair); color: var(--terre-fonce); font-weight: 700; font-size: 13px; padding: 7px 8px; }
+.table-lignes tr.ligne-total td { font-weight: 700; border-top: 2px solid var(--ligne); }
+.table-import td { vertical-align: middle; font-size: 14px; }
+.table-import input[type=number] { width: 70px; }
+.table-import input[type=checkbox] { width: auto; }
+@media (max-width: 800px) {
+  .grille-ouvrage { grid-template-columns: 1fr 1fr; }
+}

@@ -5,12 +5,15 @@ import { echap, nombre, fcfa, montantLigne, sousTotalLot } from "./commun.js";
 
 const UNITES = ["u", "m", "ml", "m²", "m³", "kg", "t", "ff", "ens", "j", "h"];
 const LOTS_COURANTS = [
-  "Installation de chantier", "Terrassement", "Fondations", "Gros œuvre – Maçonnerie",
+  "Installation de chantier", "Terrassement", "Fondations", "Gros œuvre – Béton armé", "Gros œuvre – Maçonnerie",
   "Élévation en briques de terre cuite", "Charpente – Couverture", "Menuiserie bois",
   "Menuiserie métallique / aluminium", "Électricité", "Plomberie – Sanitaire",
   "Revêtements de sols et murs", "Enduits – Peinture", "Faux plafond", "VRD – Aménagements extérieurs"
 ];
 
+const ORDRE_LOTS = ["installation de chantier", "terrassement", "fondations", "gros œuvre – béton armé", "gros œuvre – maçonnerie",
+  "élévation en briques de terre cuite", "charpente – couverture", "menuiserie bois", "menuiserie métallique / aluminium",
+  "électricité", "plomberie – sanitaire", "revêtements de sols et murs", "enduits – peinture", "faux plafond", "vrd – aménagements extérieurs"];
 const ligneVide = () => ({ designation: "", unite: "u", quantite: 0, pu: 0 });
 const lireNombre = (v) => Number(String(v).replace(/\s/g, "").replace(",", ".")) || 0;
 
@@ -33,7 +36,7 @@ export function creerEditeurLots(el, lotsInit, { lectureSeule = false, onChange 
         <div style="overflow-x:auto">
           <table class="table-lignes">
             <thead><tr>
-              <th style="width:52px">N°</th><th>Désignation</th><th style="width:86px">Unité</th>
+              <th style="width:64px">N°</th><th>Désignation</th><th style="width:86px">Unité</th>
               <th style="width:100px">Quantité</th><th style="width:130px">P.U. (FCFA)</th>
               <th style="width:140px;text-align:right">Montant</th>
               ${lectureSeule ? "" : `<th style="width:36px"></th>`}
@@ -41,7 +44,7 @@ export function creerEditeurLots(el, lotsInit, { lectureSeule = false, onChange 
             <tbody>
               ${lot.lignes.map((li, i) => `
               <tr>
-                <td class="num">${l + 1}.${i + 1}</td>
+                <td class="num">${l + 1}.${i + 1}${li.ouvrageId ? ` <span title="Ligne liée au sous-détail des prix${li.acierRatio != null ? ` — acier réel ${Math.round(li.acierRatio)} kg/${echap(li.unite)}` : ""}">🧮</span>` : ""}</td>
                 <td><input data-l="${l}" data-i="${i}" data-f="designation" value="${echap(li.designation)}" placeholder="Description de l'ouvrage" ${ro}></td>
                 <td><select data-l="${l}" data-i="${i}" data-f="unite" ${ro}>
                   ${[...new Set([...UNITES, li.unite || "u"])].map(u => `<option ${u === li.unite ? "selected" : ""}>${echap(u)}</option>`).join("")}
@@ -99,7 +102,26 @@ export function creerEditeurLots(el, lotsInit, { lectureSeule = false, onChange 
 
   rendre();
 
+  // Ajoute des lignes dans les lots portant le nom voulu (créés au besoin)
+  // liste : [{ lot: "Fondations", ligne: { designation, unite, quantite, pu, ouvrageId, ... } }]
+  function ajouterLignes(liste) {
+    const estVide = (li) => !li.designation.trim() && !li.quantite && !li.pu;
+    for (const lot of lots) lot.lignes = lot.lignes.filter(li => !estVide(li));
+    lots = lots.filter(lot => lot.lignes.length);   // retire les lots restés vides (ex. lot par défaut)
+    for (const { lot: nom, ligne } of liste) {
+      let lot = lots.find(x => x.nom.trim().toLowerCase() === String(nom).trim().toLowerCase());
+      if (!lot) { lot = { nom, lignes: [] }; lots.push(lot); }
+      lot.lignes.push({ ...ligneVide(), ...ligne });
+    }
+    // Remet les lots dans l'ordre habituel d'un DQE (les lots inconnus restent à la fin)
+    const rang = (lot) => { const i = ORDRE_LOTS.indexOf(lot.nom.trim().toLowerCase()); return i < 0 ? 999 : i; };
+    lots = lots.map((lot, i) => ({ lot, i })).sort((a, b) => rang(a.lot) - rang(b.lot) || a.i - b.i).map(x => x.lot);
+    rendre();
+    onChange();
+  }
+
   return {
+    ajouterLignes,
     // Renvoie les lots sans les lignes entièrement vides
     getLots: () => structuredClone(lots).map(lot => ({
       nom: lot.nom.trim(),

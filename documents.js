@@ -11,6 +11,7 @@ import {
 } from "./commun.js";
 import { creerEditeurLots } from "./editeur-lots.js";
 import { imprimer } from "./impression.js";
+import { ouvrirImportCahier, ouvrirAjoutOuvrages, rendreMateriaux } from "./cahier.js";
 
 const CONFIG = {
   dqe: {
@@ -165,7 +166,13 @@ function ouvrirEditeur(type, data, nouveauDepuisModele = false) {
       </div>
     </div>
 
+    ${type === "dqe" && !ro ? `<div class="barre-outils outils-dqe">
+      <button class="btn" id="ed-import-cahier">📥 Importer un cahier des détails</button>
+      <button class="btn secondaire" id="ed-ajout-ouvrages">🧮 Ajouter des ouvrages du sous-détail</button>
+      <span class="aide" style="margin:auto 0">Prix calculés depuis le déboursé sec × K (menu « Sous-détails des prix »).</span>
+    </div>` : ""}
     <div id="ed-lots"></div>
+    <div id="ed-materiaux"></div>
 
     <div class="panneau totaux">
       ${cfg.taxes ? `
@@ -194,6 +201,8 @@ function ouvrirEditeur(type, data, nouveauDepuisModele = false) {
   $("ed-retour").onclick = () => fermerEditeur();
   $("ed-imprimer").onclick = () => imprimerDoc(type, { ...lireFormulaire(), numero: ed.data.numero });
   if ($("ed-enregistrer")) $("ed-enregistrer").onclick = enregistrer;
+  if ($("ed-import-cahier")) $("ed-import-cahier").onclick = () => ouvrirImportCahier(ed.editeur.ajouterLignes);
+  if ($("ed-ajout-ouvrages")) $("ed-ajout-ouvrages").onclick = () => ouvrirAjoutOuvrages(ed.editeur.ajouterLignes);
   if ($("ed-vers-devis")) $("ed-vers-devis").onclick = async () => {
     if (!ed.id || ed.modifie) { const ok = await enregistrer(); if (!ok) return; }
     creerDevisDepuisDqe(etat.dqe.find(x => x.id === ed.id) || { ...ed.data, id: ed.id });
@@ -232,6 +241,8 @@ function lireFormulaire() {
 function majTotaux() {
   if (!ed) return;
   const d = lireFormulaire();
+  clearTimeout(majTotaux._t);
+  majTotaux._t = setTimeout(() => { if (ed) rendreMateriaux($("ed-materiaux"), d.lots, d.objet || "DQE"); }, 250);
   if (ed.type === "devis") {
     const t = calculTaxes(d);
     $("ed-totaux").innerHTML = `

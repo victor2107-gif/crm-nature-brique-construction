@@ -9,8 +9,9 @@ import { etat, publier, ecouter, $, echap, fcfa, dateFr, toast, SOCIETE_DEFAUT, 
 import { initClients } from "./clients.js";
 import { initDocuments, editionOuverte, quitterEdition, typeEdition } from "./documents.js";
 import { initParametres } from "./parametres.js";
+import { chargerBibliotheque, initSousDetails, sousDetailsModifies } from "./sous-details.js";
 
-const VUES = ["tableau", "clients", "dqe", "devis", "parametres", "edition"];
+const VUES = ["tableau", "clients", "dqe", "devis", "sousdetails", "parametres", "edition"];
 const ROLES = { admin: "Administrateur", commercial: "Commercial", lecture: "Lecture seule" };
 
 protegerPage(async (p) => {
@@ -27,6 +28,8 @@ protegerPage(async (p) => {
     etat.societe = { ...SOCIETE_DEFAUT };
   }
 
+  await chargerBibliotheque();
+  initSousDetails();
   initClients();
   initDocuments();
   initParametres();
@@ -68,7 +71,9 @@ window.addEventListener("hashchange", () => afficherVue(location.hash.slice(1)))
 
 // Quitter un document non enregistré depuis le menu : demander confirmation
 document.querySelectorAll(".menu a[data-vue]").forEach(a => a.addEventListener("click", (e) => {
-  if (editionOuverte() && !quitterEdition()) e.preventDefault();
+  if (editionOuverte() && !quitterEdition()) { e.preventDefault(); return; }
+  if (location.hash === "#sousdetails" && a.dataset.vue !== "sousdetails" && sousDetailsModifies()
+      && !confirm("Les sous-détails modifiés ne sont pas enregistrés. Quitter quand même ?")) e.preventDefault();
 }));
 document.querySelectorAll(".menu a.desactive").forEach(a =>
   a.addEventListener("click", e => { e.preventDefault(); toast("Module en cours de construction."); }));
