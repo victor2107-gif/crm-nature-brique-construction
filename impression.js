@@ -4,8 +4,10 @@
 import { echap, nombre, dateFr, montantLigne, sousTotalLot, calculTaxes, enLettres } from "./commun.js";
 
 export function imprimer({ type, d, societe: s, client: c }) {
-  const estDevis = type === "devis";
-  const titre = estDevis ? "DEVIS" : "DÉTAIL QUANTITATIF ESTIMATIF";
+  const estFacture = type === "factures";
+  const estDevis = type === "devis" || estFacture;   // documents avec taxes
+  const titre = estFacture ? (d.typeFacture || "Facture").toUpperCase() : type === "devis" ? "DEVIS" : "DÉTAIL QUANTITATIF ESTIMATIF";
+  const paye = estFacture ? (d.paiements || []).reduce((x, p) => x + (Number(p.montant) || 0), 0) : 0;
   const t = calculTaxes(d);
   const nl = (txt) => echap(txt).replace(/\n/g, "<br>");
 
@@ -30,12 +32,16 @@ export function imprimer({ type, d, societe: s, client: c }) {
     <tr class="tot"><td>Total hors taxes (HT)</td><td class="r">${nombre(t.ht)} FCFA</td></tr>
     ${d.appliquerTVA ? `<tr><td>TVA (${d.tauxTVA} %)</td><td class="r">${nombre(t.tva)} FCFA</td></tr>` : ""}
     ${d.appliquerAIB ? `<tr><td>AIB (${d.tauxAIB} %)</td><td class="r">${nombre(t.aib)} FCFA</td></tr>` : ""}
-    <tr class="ttc"><td>${d.appliquerTVA || d.appliquerAIB ? "Total TTC" : "Total net à payer"}</td><td class="r">${nombre(t.ttc)} FCFA</td></tr>`
+    <tr class="ttc"><td>${d.appliquerTVA || d.appliquerAIB ? "Total TTC" : "Total net à payer"}</td><td class="r">${nombre(t.ttc)} FCFA</td></tr>
+    ${estFacture && paye > 0 ? `<tr><td>Déjà réglé</td><td class="r">${nombre(paye)} FCFA</td></tr>
+      <tr class="tot"><td>Reste à payer</td><td class="r">${nombre(Math.max(0, t.ttc - paye))} FCFA</td></tr>` : ""}`
     : `<tr class="ttc"><td>Montant total estimatif (HT)</td><td class="r">${nombre(t.ht)} FCFA</td></tr>`;
 
   const montantFinal = estDevis ? t.ttc : t.ht;
   const lettres = enLettres(montantFinal);
-  const mention = estDevis
+  const mention = estFacture
+    ? `Arrêtée la présente facture à la somme de : <strong>${lettres.charAt(0).toUpperCase() + lettres.slice(1)} (${nombre(montantFinal)}) francs CFA ${d.appliquerTVA || d.appliquerAIB ? "TTC" : ""}</strong>.`
+    : estDevis
     ? `Arrêté le présent devis à la somme de : <strong>${lettres.charAt(0).toUpperCase() + lettres.slice(1)} (${nombre(montantFinal)}) francs CFA ${d.appliquerTVA || d.appliquerAIB ? "TTC" : ""}</strong>.`
     : `Arrêté le présent détail quantitatif estimatif à la somme de : <strong>${lettres.charAt(0).toUpperCase() + lettres.slice(1)} (${nombre(montantFinal)}) francs CFA HT</strong>.`;
 
@@ -50,7 +56,7 @@ export function imprimer({ type, d, societe: s, client: c }) {
   .soc .slogan { color: #4f6b3a; font-size: 9.5pt; font-weight: 600; margin-bottom: 4px; }
   .soc div { font-size: 9.5pt; line-height: 1.4; }
   .doc { text-align: right; }
-  .doc .titre { font-size: ${estDevis ? "22pt" : "14pt"}; font-weight: 800; letter-spacing: .04em; }
+  .doc .titre { font-size: ${type === "devis" || (estFacture && titre.length < 12) ? "22pt" : "14pt"}; font-weight: 800; letter-spacing: .04em; }
   .doc div { font-size: 10pt; line-height: 1.5; }
   .bloc { display: flex; gap: 16px; margin: 14px 0; }
   .bloc > div { flex: 1; border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; font-size: 10pt; line-height: 1.45; }
@@ -84,7 +90,9 @@ export function imprimer({ type, d, societe: s, client: c }) {
       <div class="titre">${titre}</div>
       <div><strong>N° ${echap(d.numero || "PROVISOIRE")}</strong></div>
       <div>Date : ${dateFr(d.date)}</div>
-      ${estDevis && d.validite ? `<div>Validité : ${echap(d.validite)} jours</div>` : ""}
+      ${type === "devis" && d.validite ? `<div>Validité : ${echap(d.validite)} jours</div>` : ""}
+      ${estFacture && d.echeance ? `<div>Échéance : ${dateFr(d.echeance)}</div>` : ""}
+      ${estFacture && d.devisNumero ? `<div>Réf. devis : ${echap(d.devisNumero)}</div>` : ""}
       ${estDevis && d.dqeNumero ? `<div>Réf. DQE : ${echap(d.dqeNumero)}</div>` : ""}
     </div>
   </div>
@@ -118,10 +126,11 @@ export function imprimer({ type, d, societe: s, client: c }) {
 
   <p class="mention">${mention}</p>
 
-  ${estDevis && d.conditions ? `<div class="conditions"><strong>Conditions</strong><br>${nl(d.conditions)}</div>` : ""}
+  ${estDevis && d.conditions ? `<div class="conditions"><strong>${estFacture ? "Conditions de paiement" : "Conditions"}</strong><br>${nl(d.conditions)}</div>` : ""}
   ${d.notes ? `<div class="conditions"><strong>Observations</strong><br>${nl(d.notes)}</div>` : ""}
 
-  ${estDevis ? `<div class="signatures">
+  ${estFacture ? `<div class="signatures"><div></div><div>Pour ${echap(s.raisonSociale)}<br><small>La Direction</small></div></div>` : ""}
+  ${type === "devis" ? `<div class="signatures">
     <div>Le client<br><small>(« Bon pour accord », date et signature)</small></div>
     <div>Pour ${echap(s.raisonSociale)}<br><small>La Direction</small></div>
   </div>` : ""}

@@ -5,7 +5,7 @@ import { db } from "./firebase-config.js";
 import { doc, runTransaction } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
 // ---------- État partagé entre les modules ----------
-export const etat = { profil: null, societe: {}, clients: [], dqe: [], devis: [] };
+export const etat = { profil: null, societe: {}, clients: [], dqe: [], devis: [], prospects: [], chantiers: [], factures: [], biblio: null };
 const abonnes = {};
 export function ecouter(cle, fn) { (abonnes[cle] ||= []).push(fn); }
 export function publier(cle) { (abonnes[cle] || []).forEach(fn => fn(etat[cle])); }
@@ -50,6 +50,20 @@ export function dateFr(v) {
   const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v);
 }
+
+// Fenêtre modale créée à la volée. Rend { el, fermer }.
+export function fenetre(html, largeur = 640) {
+  const voile = document.createElement("div");
+  voile.className = "voile ouvert";
+  voile.innerHTML = `<div class="fenetre" style="max-width:${largeur}px">${html}</div>`;
+  document.body.appendChild(voile);
+  const fermer = () => voile.remove();
+  voile.addEventListener("mousedown", (e) => { if (e.target === voile) fermer(); });
+  voile.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) fermer(); });
+  return { el: voile.firstElementChild, fermer };
+}
+export const lireNombre = (v) => Number(String(v ?? "").replace(/\s/g, "").replace(",", ".")) || 0;
+export const estEchu = (date) => !!date && date <= aujourdhui();
 
 export function toast(msg) {
   const t = $("toast");
@@ -120,5 +134,10 @@ export function enLettres(n) {
 }
 
 // ---------- Badges de statut ----------
-const COULEURS = { "Brouillon": "gris", "Envoyé": "bleu", "Accepté": "vert", "Validé": "vert", "Refusé": "rouge" };
+const COULEURS = {
+  "Brouillon": "gris", "Envoyé": "bleu", "Accepté": "vert", "Validé": "vert", "Refusé": "rouge",
+  "Nouveau": "bleu", "Contacté": "", "Rendez-vous / visite": "", "Devis en cours": "bleu", "Gagné": "vert", "Perdu": "gris",
+  "En préparation": "gris", "En cours": "bleu", "Suspendu": "rouge", "Terminé": "vert", "Réceptionné": "vert",
+  "Émise": "bleu", "Partiellement payée": "", "Payée": "vert", "Annulée": "gris"
+};
 export const badgeStatut = (s) => `<span class="badge ${COULEURS[s] || ""}">${echap(s || "Brouillon")}</span>`;

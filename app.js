@@ -5,13 +5,15 @@ import { db, deconnexion, protegerPage } from "./firebase-config.js";
 import {
   collection, onSnapshot, query, orderBy, doc, getDoc
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-import { etat, publier, ecouter, $, echap, fcfa, dateFr, toast, SOCIETE_DEFAUT, badgeStatut, calculTaxes } from "./commun.js";
+import { etat, publier, ecouter, $, echap, fcfa, dateFr, toast, SOCIETE_DEFAUT, badgeStatut, calculTaxes, aujourdhui } from "./commun.js";
 import { initClients } from "./clients.js";
-import { initDocuments, editionOuverte, quitterEdition, typeEdition } from "./documents.js";
+import { initDocuments, editionOuverte, quitterEdition, typeEdition, resteDe } from "./documents.js";
+import { initProspects, relancesDues } from "./prospects.js";
+import { initChantiers, ficheOuverte, fermerFiche, ouvrirFiche } from "./chantiers.js";
 import { initParametres } from "./parametres.js";
 import { chargerBibliotheque, initSousDetails, sousDetailsModifies } from "./sous-details.js";
 
-const VUES = ["tableau", "clients", "dqe", "devis", "sousdetails", "parametres", "edition"];
+const VUES = ["tableau", "clients", "prospects", "dqe", "devis", "factures", "chantiers", "fiche-chantier", "sousdetails", "parametres", "edition"];
 const ROLES = { admin: "Administrateur", commercial: "Commercial", lecture: "Lecture seule" };
 
 protegerPage(async (p) => {
@@ -32,9 +34,11 @@ protegerPage(async (p) => {
   initSousDetails();
   initClients();
   initDocuments();
+  initProspects();
+  initChantiers();
   initParametres();
   initTableau();
-  for (const nom of ["clients", "dqe", "devis"]) ecouterCollection(nom);
+  for (const nom of ["clients", "prospects", "dqe", "devis", "factures", "chantiers"]) ecouterCollection(nom);
 
   $("app").style.visibility = "visible";
   afficherVue(location.hash.slice(1));
@@ -63,8 +67,10 @@ function ecouterCollection(nom) {
 function afficherVue(vue) {
   if (!VUES.includes(vue)) vue = "tableau";
   if (vue === "edition" && !editionOuverte()) vue = "devis";
+  if (vue === "fiche-chantier" && !ficheOuverte()) vue = "chantiers";
+  if (vue !== "fiche-chantier" && ficheOuverte()) fermerFiche();
   for (const v of VUES) $(`vue-${v}`).hidden = v !== vue;
-  const actif = vue === "edition" ? typeEdition() : vue;
+  const actif = vue === "edition" ? typeEdition() : vue === "fiche-chantier" ? "chantiers" : vue;
   document.querySelectorAll(".menu a[data-vue]").forEach(a => a.classList.toggle("actif", a.dataset.vue === actif));
 }
 window.addEventListener("hashchange", () => afficherVue(location.hash.slice(1)));
@@ -75,8 +81,6 @@ document.querySelectorAll(".menu a[data-vue]").forEach(a => a.addEventListener("
   if (location.hash === "#sousdetails" && a.dataset.vue !== "sousdetails" && sousDetailsModifies()
       && !confirm("Les sous-détails modifiés ne sont pas enregistrés. Quitter quand même ?")) e.preventDefault();
 }));
-document.querySelectorAll(".menu a.desactive").forEach(a =>
-  a.addEventListener("click", e => { e.preventDefault(); toast("Module en cours de construction."); }));
 
 // ---------- Tableau de bord ----------
 function initTableau() {
@@ -106,7 +110,31 @@ function initTableau() {
       <td class="masque-mobile">${dateFr(c.creeLe)}</td></tr>`).join("")
       : `<tr><td colspan="4" class="vide">Aucun client pour l'instant.</td></tr>`;
   };
+  const majSuivi = () => {
+    const enCours = etat.prospects.filter(p => !["Gagné", "Perdu"].includes(p.etape));
+    const rel = relancesDues();
+    $("t-prospects").textContent = enCours.length;
+    $("t-relances").textContent = rel.length ? `⏰ ${rel.length} relance(s) à faire` : "aucune relance en retard";
+    $("pastille-relances").hidden = !rel.length;
+    $("pastille-relances").textContent = rel.length;
+    $("bloc-relances").hidden = !rel.length;
+    $("liste-relances").innerHTML = rel.slice(0, 8).map(p => `<tr>
+      <td><strong>${echap(p.nom)}</strong><br><small style="color:var(--gris)">${echap(p.projet || "")}</small></td>
+      <td>${echap(p.telephone)}</td><td>${badgeStatut(p.etape)}</td>
+      <td class="alerte">${dateFr(p.relance)}</td></tr>`).join("");
+
+    const actifs = etat.chantiers.filter(c => !["Terminé", "Réceptionné"].includes(c.statut));
+    const retard = actifs.filter(c => c.dateFin && c.dateFin < aujourdhui()).length;
+    $("t-chantiers").textContent = actifs.length;
+    $("t-chantiers-note").textContent = retard ? `⏰ ${retard} en retard` : `${etat.chantiers.length} au total`;
+
+    const ouvertes = etat.factures.filter(f => !["Brouillon", "Annulée"].includes(f.statut) && resteDe(f) > 0);
+    const echues = ouvertes.filter(f => f.echeance && f.echeance < aujourdhui());
+    $("t-reste").textContent = fcfa(ouvertes.reduce((s, f) => s + resteDe(f), 0));
+    $("t-reste-note").textContent = `${ouvertes.length} facture(s)` + (echues.length ? ` · ⏰ ${echues.length} échue(s) : ${fcfa(echues.reduce((s, f) => s + resteDe(f), 0))}` : "");
+  };
   ecouter("clients", maj);
   ecouter("dqe", maj);
   ecouter("devis", maj);
+  for (const c of ["prospects", "chantiers", "factures"]) ecouter(c, majSuivi);
 }
