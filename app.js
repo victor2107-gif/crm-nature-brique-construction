@@ -9,11 +9,9 @@ import { etat, publier, ecouter, $, echap, fcfa, dateFr, toast, SOCIETE_DEFAUT, 
 import { initClients } from "./clients.js";
 import { initDocuments, editionOuverte, quitterEdition, typeEdition, resteDe } from "./documents.js";
 import { initProspects, relancesDues } from "./prospects.js";
-import { initChantiers, ficheOuverte, fermerFiche, ouvrirFiche } from "./chantiers.js";
 import { initParametres } from "./parametres.js";
-import { chargerBibliotheque, initSousDetails, sousDetailsModifies } from "./sous-details.js";
 
-const VUES = ["tableau", "clients", "prospects", "dqe", "devis", "factures", "chantiers", "fiche-chantier", "sousdetails", "parametres", "edition"];
+const VUES = ["tableau", "clients", "prospects", "dqe", "devis", "factures", "parametres", "edition"];
 const ROLES = { admin: "Administrateur", commercial: "Commercial", lecture: "Lecture seule" };
 
 protegerPage(async (p) => {
@@ -30,15 +28,12 @@ protegerPage(async (p) => {
     etat.societe = { ...SOCIETE_DEFAUT };
   }
 
-  await chargerBibliotheque();
-  initSousDetails();
   initClients();
   initDocuments();
   initProspects();
-  initChantiers();
   initParametres();
   initTableau();
-  for (const nom of ["clients", "prospects", "dqe", "devis", "factures", "chantiers"]) ecouterCollection(nom);
+  for (const nom of ["clients", "prospects", "dqe", "devis", "factures"]) ecouterCollection(nom);
 
   $("app").style.visibility = "visible";
   afficherVue(location.hash.slice(1));
@@ -67,19 +62,15 @@ function ecouterCollection(nom) {
 function afficherVue(vue) {
   if (!VUES.includes(vue)) vue = "tableau";
   if (vue === "edition" && !editionOuverte()) vue = "devis";
-  if (vue === "fiche-chantier" && !ficheOuverte()) vue = "chantiers";
-  if (vue !== "fiche-chantier" && ficheOuverte()) fermerFiche();
   for (const v of VUES) $(`vue-${v}`).hidden = v !== vue;
-  const actif = vue === "edition" ? typeEdition() : vue === "fiche-chantier" ? "chantiers" : vue;
+  const actif = vue === "edition" ? typeEdition() : vue;
   document.querySelectorAll(".menu a[data-vue]").forEach(a => a.classList.toggle("actif", a.dataset.vue === actif));
 }
 window.addEventListener("hashchange", () => afficherVue(location.hash.slice(1)));
 
 // Quitter un document non enregistré depuis le menu : demander confirmation
 document.querySelectorAll(".menu a[data-vue]").forEach(a => a.addEventListener("click", (e) => {
-  if (editionOuverte() && !quitterEdition()) { e.preventDefault(); return; }
-  if (location.hash === "#sousdetails" && a.dataset.vue !== "sousdetails" && sousDetailsModifies()
-      && !confirm("Les sous-détails modifiés ne sont pas enregistrés. Quitter quand même ?")) e.preventDefault();
+  if (editionOuverte() && !quitterEdition()) e.preventDefault();
 }));
 
 // ---------- Tableau de bord ----------
@@ -123,10 +114,6 @@ function initTableau() {
       <td>${echap(p.telephone)}</td><td>${badgeStatut(p.etape)}</td>
       <td class="alerte">${dateFr(p.relance)}</td></tr>`).join("");
 
-    const actifs = etat.chantiers.filter(c => !["Terminé", "Réceptionné"].includes(c.statut));
-    const retard = actifs.filter(c => c.dateFin && c.dateFin < aujourdhui()).length;
-    $("t-chantiers").textContent = actifs.length;
-    $("t-chantiers-note").textContent = retard ? `⏰ ${retard} en retard` : `${etat.chantiers.length} au total`;
 
     const ouvertes = etat.factures.filter(f => !["Brouillon", "Annulée"].includes(f.statut) && resteDe(f) > 0);
     const echues = ouvertes.filter(f => f.echeance && f.echeance < aujourdhui());
@@ -136,5 +123,5 @@ function initTableau() {
   ecouter("clients", maj);
   ecouter("dqe", maj);
   ecouter("devis", maj);
-  for (const c of ["prospects", "chantiers", "factures"]) ecouter(c, majSuivi);
+  for (const c of ["prospects", "factures"]) ecouter(c, majSuivi);
 }

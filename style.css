@@ -230,5 +230,7 @@ details.ouvrage .lot-pied { padding-bottom: 12px; }
 .entete h1 .badge { vertical-align: middle; font-size: 13px; }
 .table-totaux tr.reste td { font-weight: 800; color: var(--terre-fonce); border-top: 2px solid var(--ligne); }
 @media (max-width: 1000px) { .pipeline { grid-template-columns: repeat(3, 1fr); } }
-.tuiles { grid-template-columns: repeat(4, 1fr); }
+.tuiles { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1000px) { .tuiles { grid-template-columns: repeat(2, 1fr); } }
+
+.bandeau-source { background: var(--terre-clair); border: 1px solid #ecd0c2; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; color: var(--terre-fonce); }

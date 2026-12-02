@@ -17,9 +17,8 @@
     <a href="#prospects" data-vue="prospects">🎯 Prospects <span class="pastille" id="pastille-relances" hidden></span></a>
     <a href="#dqe" data-vue="dqe">📐 DQE</a>
     <a href="#devis" data-vue="devis">📝 Devis</a>
-    <a href="#sousdetails" data-vue="sousdetails">🧮 Sous-détails des prix</a>
     <a href="#factures" data-vue="factures">💰 Factures</a>
-    <a href="#chantiers" data-vue="chantiers">🏗️ Chantiers</a>
+    <a href="https://serveur-nb.tailb6d44e.ts.net:8444/" target="_blank" rel="noopener" title="Chiffrage, cahier des détails, matériaux, achats, sous-traitants (serveur-nb, via Tailscale)">🏗️ Gestion de chantier ↗</a>
     <a href="#parametres" data-vue="parametres">⚙️ Paramètres</a>
     <div class="bas">
       <div class="qui" id="qui">…</div>
@@ -45,7 +44,6 @@
         <div class="tuile"><div class="libelle">Devis en attente de réponse</div><div class="valeur" id="t-attente">–</div><div class="note" id="t-attente-montant"></div></div>
         <div class="tuile"><div class="libelle">Devis acceptés (TTC)</div><div class="valeur petit" id="t-acceptes">–</div><div class="note" id="t-acceptes-nb"></div></div>
         <div class="tuile"><div class="libelle">Prospects en cours</div><div class="valeur" id="t-prospects">–</div><div class="note" id="t-relances"></div></div>
-        <div class="tuile"><div class="libelle">Chantiers en cours</div><div class="valeur" id="t-chantiers">–</div><div class="note" id="t-chantiers-note"></div></div>
         <div class="tuile"><div class="libelle">Reste à encaisser (TTC)</div><div class="valeur petit" id="t-reste">–</div><div class="note" id="t-reste-note"></div></div>
       </div>
       <div class="panneau" id="bloc-relances" hidden>
@@ -155,7 +153,7 @@
         <div><h1>Factures</h1><p class="sous-titre" id="nb-factures"></p></div>
         <button class="btn" id="nouveau-factures">+ Nouvelle facture</button>
       </div>
-      <p class="aide">Astuce : pour facturer un devis accepté (acompte, situation, solde), cliquez sur « → Facture » dans la liste des devis ou sur « Facturer » dans la fiche du chantier.</p>
+      <p class="aide">Astuce : pour facturer un devis accepté (acompte, situation, solde), cliquez sur « → Facture » dans la liste des devis. Les factures d’acompte et de solde peuvent aussi être créées depuis Gestion de chantier (« Envoyer au CRM »).</p>
       <div class="barre-outils">
         <input id="recherche-factures" type="search" placeholder="Rechercher (n°, objet, client, devis)…">
         <select id="filtre-factures">
@@ -171,35 +169,8 @@
       </div>
     </section>
 
-    <!-- ===== Chantiers ===== -->
-    <section id="vue-chantiers" hidden>
-      <div class="entete">
-        <div><h1>Chantiers</h1><p class="sous-titre" id="nb-chantiers"></p></div>
-        <button class="btn" id="nouveau-chantiers">+ Nouveau chantier</button>
-      </div>
-      <div class="barre-outils">
-        <input id="recherche-chantiers" type="search" placeholder="Rechercher (nom, client, lieu, chef)…">
-        <select id="filtre-chantiers">
-          <option value="actifs">Chantiers actifs</option><option value="">Tous les chantiers</option>
-          <option>En préparation</option><option>En cours</option><option>Suspendu</option><option>Terminé</option><option>Réceptionné</option>
-        </select>
-      </div>
-      <div class="panneau" style="padding:0;overflow-x:auto">
-        <table>
-          <thead><tr><th>Chantier</th><th>Client / lieu</th><th>Avancement</th><th class="masque-mobile">Dates</th><th class="masque-mobile" style="text-align:right">Marché HT</th><th>Statut</th><th></th></tr></thead>
-          <tbody id="liste-chantiers"><tr><td colspan="7" class="vide">Chargement…</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ===== Fiche d'un chantier (remplie par chantiers.js) ===== -->
-    <section id="vue-fiche-chantier" hidden></section>
-
     <!-- ===== Édition d'un DQE ou d'un devis (rempli par documents.js) ===== -->
     <section id="vue-edition" hidden></section>
-
-    <!-- ===== Sous-détails des prix (rempli par sous-details.js) ===== -->
-    <section id="vue-sousdetails" hidden></section>
 
     <!-- ===== Paramètres ===== -->
     <section id="vue-parametres" hidden>

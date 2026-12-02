@@ -11,8 +11,6 @@ import {
 } from "./commun.js";
 import { creerEditeurLots } from "./editeur-lots.js";
 import { imprimer } from "./impression.js";
-import { ouvrirImportCahier, ouvrirAjoutOuvrages, rendreMateriaux } from "./cahier.js";
-import { creerChantierDepuisDevis } from "./chantiers.js";
 
 const CONFIG = {
   dqe: {
@@ -56,7 +54,6 @@ export function initDocuments() {
     $(`liste-${type}`).addEventListener("click", (e) => actionListe(type, e));
   }
   ecouter("clients", () => Object.keys(CONFIG).forEach(rendreListe));
-  ecouter("chantiers", () => rendreListe("devis"));
   // Champs de l'en-tête, des taxes et des paiements : un seul écouteur pour toutes les éditions
   $("vue-edition").addEventListener("input", (e) => {
     if (!ed || e.target.closest("#ed-lots")) return;
@@ -99,7 +96,6 @@ function rendreListe(type) {
   });
   $(`nb-${type}`).textContent = `${liste.length} ${nomDoc(type)}(s) affiché(s) sur ${etat[type].length}`;
   $(`liste-${type}`).innerHTML = liste.length ? liste.map(d => {
-    const chantier = type === "devis" && etat.chantiers.find(c => c.devisId === d.id);
     const sousLigne = d.dqeNumero ? `depuis ${echap(d.dqeNumero)}`
       : type === "factures" ? [d.typeFacture !== "Facture" ? d.typeFacture : "", d.devisNumero ? "devis " + d.devisNumero : ""].filter(Boolean).map(echap).join(" · ") : "";
     return `<tr>
@@ -113,8 +109,7 @@ function rendreListe(type) {
         <button class="btn secondaire petit" data-ouvrir="${d.id}">Ouvrir</button>
         <button class="btn secondaire petit" data-imprimer="${d.id}">Imprimer</button>
         ${type === "dqe" && peutEcrire() ? `<button class="btn petit" data-vers-devis="${d.id}">→ Devis</button>` : ""}
-        ${type === "devis" && d.statut === "Accepté" && peutEcrire() ? `<button class="btn petit" data-vers-facture="${d.id}">→ Facture</button>
-          ${chantier ? `<a class="btn secondaire petit" href="#chantiers" data-voir-chantier="${chantier.id}">Chantier</a>` : `<button class="btn secondaire petit" data-vers-chantier="${d.id}">→ Chantier</button>`}` : ""}
+        ${type === "devis" && d.statut === "Accepté" && peutEcrire() ? `<button class="btn petit" data-vers-facture="${d.id}">→ Facture</button>` : ""}
         ${estAdmin() ? `<button class="btn danger petit" data-supprimer="${d.id}">Supprimer</button>` : ""}
       </div></td>
     </tr>`;
@@ -123,15 +118,13 @@ function rendreListe(type) {
 }
 
 async function actionListe(type, e) {
-  const b = e.target.closest("button, a[data-voir-chantier]");
+  const b = e.target.closest("button");
   if (!b) return;
   const trouver = (id) => etat[type].find(x => x.id === id);
   if (b.dataset.ouvrir) ouvrirEditeur(type, trouver(b.dataset.ouvrir));
   if (b.dataset.imprimer) imprimerDoc(type, trouver(b.dataset.imprimer));
   if (b.dataset.versDevis) creerDevisDepuisDqe(trouver(b.dataset.versDevis));
   if (b.dataset.versFacture) ouvrirCreationFacture(trouver(b.dataset.versFacture));
-  if (b.dataset.versChantier) creerChantierDepuisDevis(trouver(b.dataset.versChantier));
-  if (b.dataset.voirChantier) { e.preventDefault(); import("./chantiers.js").then(m => m.ouvrirFiche(b.dataset.voirChantier)); }
   if (b.dataset.supprimer) {
     const d = trouver(b.dataset.supprimer);
     if (type === "factures" && payeDe(d) > 0 && !confirm("Cette facture a des paiements enregistrés. Il vaut mieux la passer en « Annulée ». Supprimer quand même ?")) return;
@@ -145,7 +138,7 @@ function imprimerDoc(type, d) {
   imprimer({ type, d, societe: etat.societe, client: etat.clients.find(c => c.id === d.clientId) });
 }
 
-// Ouvre un nouveau document pré-rempli (utilisé par Prospects et Chantiers)
+// Ouvre un nouveau document pré-rempli (utilisé par Prospects)
 export const nouveauDocument = (type, data) => ouvrirEditeur(type, data, true);
 
 // =============================================================
@@ -170,8 +163,6 @@ export function ouvrirCreationFacture(devis, chantierId = "") {
   const precedentes = etat.factures.filter(f => f.devisId === devis.id && f.statut !== "Annulée");
   const dejaHT = precedentes.reduce((s, f) => s + (f.totalHT ?? totalLots(f.lots)), 0);
   const nSituation = precedentes.filter(f => f.typeFacture === "Situation de travaux").length + 1;
-  chantierId ||= etat.chantiers.find(c => c.devisId === devis.id)?.id || "";
-  const avancement = etat.chantiers.find(c => c.id === chantierId)?.avancement;
 
   const { el, fermer } = fenetre(`
     <h2>Facturer le devis ${echap(devis.numero)}</h2>
@@ -188,7 +179,7 @@ export function ouvrirCreationFacture(devis, chantierId = "") {
       <label class="case"><input type="radio" name="tf" value="totale" ${precedentes.length ? "disabled" : ""}> Facture totale (reprend toutes les lignes du devis)</label>
     </div>
     <div class="champ" id="fc-pct-bloc"><label id="fc-pct-lib">Pourcentage</label>
-      <input type="number" id="fc-pct" min="0" max="100" step="any" value="${precedentes.length ? (avancement || "") : 30}" style="max-width:140px"></div>
+      <input type="number" id="fc-pct" min="0" max="100" step="any" value="${precedentes.length ? "" : 30}" style="max-width:140px"></div>
     <p class="aide" id="fc-apercu" style="margin:0 0 10px"></p>
     <div class="pied"><button class="btn secondaire" data-fermer>Annuler</button><button class="btn" id="fc-ok">Préparer la facture</button></div>`);
 
@@ -263,8 +254,6 @@ function ouvrirEditeur(type, data, nouveauDepuisModele = false) {
     .concat(etat.clients.map(c => `<option value="${c.id}" ${c.id === d.clientId ? "selected" : ""}>${echap(c.nom)}${c.ville ? " — " + echap(c.ville) : ""}</option>`));
   if (d.clientId && !etat.clients.some(c => c.id === d.clientId))
     optionsClients.push(`<option value="${echap(d.clientId)}" selected>${echap(d.clientNom)} (supprimé)</option>`);
-  const optionsChantiers = `<option value="">—</option>` + etat.chantiers.map(c =>
-    `<option value="${c.id}" ${c.id === d.chantierId ? "selected" : ""}>${echap(c.nom)}</option>`).join("");
   const origine = d.dqeNumero ? ` — établi à partir du ${echap(d.dqeNumero)}` : d.devisNumero ? ` — établie à partir du devis ${echap(d.devisNumero)}` : "";
 
   $("vue-edition").innerHTML = `
@@ -294,18 +283,13 @@ function ouvrirEditeur(type, data, nouveauDepuisModele = false) {
         ${fac ? `
           <div class="champ"><label>Type de facture</label><select id="ed-type-facture" ${dis}>
             ${TYPES_FACTURE.map(t => `<option ${t === d.typeFacture ? "selected" : ""}>${t}</option>`).join("")}</select></div>
-          <div class="champ"><label>Échéance de paiement</label><input id="ed-echeance" type="date" value="${echap(d.echeance)}" ${dis}></div>
-          <div class="champ"><label>Chantier</label><select id="ed-chantier" ${dis}>${optionsChantiers}</select></div>` : ""}
+          <div class="champ"><label>Échéance de paiement</label><input id="ed-echeance" type="date" value="${echap(d.echeance)}" ${dis}></div>` : ""}
       </div>
     </div>
 
-    ${type === "dqe" && !ro ? `<div class="barre-outils outils-dqe">
-      <button class="btn" id="ed-import-cahier">📥 Importer un cahier des détails</button>
-      <button class="btn secondaire" id="ed-ajout-ouvrages">🧮 Ajouter des ouvrages du sous-détail</button>
-      <span class="aide" style="margin:auto 0">Prix calculés depuis le déboursé sec × K (menu « Sous-détails des prix »).</span>
-    </div>` : ""}
+    ${d.source?.app === "gestion-chantier" ? `<p class="aide bandeau-source">🏗️ Généré depuis Gestion de chantier (chantier « ${echap(d.source.chantierNom)} »).
+      Les quantités et les prix se calculent dans Gestion de chantier : modifiez-les là-bas puis cliquez sur « Envoyer au CRM ».</p>` : ""}
     <div id="ed-lots"></div>
-    ${fac ? "" : `<div id="ed-materiaux"></div>`}
 
     <div class="panneau totaux">
       ${cfg.taxes ? `
@@ -336,8 +320,6 @@ function ouvrirEditeur(type, data, nouveauDepuisModele = false) {
   $("ed-retour").onclick = () => fermerEditeur();
   $("ed-imprimer").onclick = () => imprimerDoc(type, { ...lireFormulaire(), numero: ed.data.numero });
   if ($("ed-enregistrer")) $("ed-enregistrer").onclick = enregistrer;
-  if ($("ed-import-cahier")) $("ed-import-cahier").onclick = () => ouvrirImportCahier(ed.editeur.ajouterLignes);
-  if ($("ed-ajout-ouvrages")) $("ed-ajout-ouvrages").onclick = () => ouvrirAjoutOuvrages(ed.editeur.ajouterLignes);
   if ($("ed-vers-devis")) $("ed-vers-devis").onclick = async () => {
     if (!ed.id || ed.modifie) { const ok = await enregistrer(); if (!ok) return; }
     creerDevisDepuisDqe(etat.dqe.find(x => x.id === ed.id) || { ...ed.data, id: ed.id });
@@ -381,6 +363,7 @@ function lireFormulaire() {
   };
   if (ed.data.dqeId) { d.dqeId = ed.data.dqeId; d.dqeNumero = ed.data.dqeNumero; }
   if (ed.data.devisId) { d.devisId = ed.data.devisId; d.devisNumero = ed.data.devisNumero; }
+  if (ed.data.source) d.source = ed.data.source;
   if (type !== "dqe") Object.assign(d, {
     appliquerTVA: $("ed-tva").checked,
     appliquerAIB: $("ed-aib").checked,
@@ -392,7 +375,7 @@ function lireFormulaire() {
   if (type === "factures") Object.assign(d, {
     typeFacture: $("ed-type-facture").value,
     echeance: $("ed-echeance").value,
-    chantierId: $("ed-chantier").value,
+    chantierId: ed.data.chantierId || "",
     paiements: ed.paiements.filter(p => Number(p.montant) > 0).map(p => ({ ...p, montant: Number(p.montant) || 0 }))
   });
   return d;
@@ -401,10 +384,6 @@ function lireFormulaire() {
 function majTotaux() {
   if (!ed) return;
   const d = lireFormulaire();
-  if (ed.type === "dqe" || ed.type === "devis") {
-    clearTimeout(majTotaux._t);
-    majTotaux._t = setTimeout(() => { if (ed && $("ed-materiaux")) rendreMateriaux($("ed-materiaux"), d.lots, d.objet || "DQE"); }, 250);
-  }
   if (ed.type !== "dqe") {
     const t = calculTaxes(d);
     const paye = ed.type === "factures" ? payeDe(d) : 0;
